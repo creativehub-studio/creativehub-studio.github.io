@@ -24,6 +24,71 @@ jobs:
       - run: python3 tools/build.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # Use the upstream embedded mode, absent from the v0.23.2 release.
+      - name: Check PDFCraft release for embedded mode
+        id: pdf
+        run: |
+          if ! grep -qi '?embedded' dist/apps/pdfcraft/HOSTING.md; then
+            echo "compile=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache@v4
+        id: pdfcache
+        if: steps.pdf.outputs.compile == 'true'
+        with:
+          path: pdf-package
+          key: pdf-web-3160c4ae6bbe4cea94c07e717bf6e4553053b759-v1
+      - uses: actions/checkout@v4
+        if: steps.pdf.outputs.compile == 'true' && steps.pdfcache.outputs.cache-hit != 'true'
+        with:
+          repository: storytold/pdfcraft
+          ref: 3160c4ae6bbe4cea94c07e717bf6e4553053b759
+          path: pdf-source
+          persist-credentials: false
+      - uses: storytold/craft-common-actions/actions/install-trunk@e8fa171e74b3f17035f3ec206af690f391003e33
+        if: steps.pdf.outputs.compile == 'true' && steps.pdfcache.outputs.cache-hit != 'true'
+      - name: Build unmodified PDFCraft with embedded mode
+        if: steps.pdf.outputs.compile == 'true' && steps.pdfcache.outputs.cache-hit != 'true'
+        working-directory: pdf-source
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rev=$(cat craft-i18n.rev)
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git init -q translations
+          git -C translations fetch --depth 1 https://github.com/storytold/craft-i18n.git "$rev"
+          git -C translations checkout FETCH_HEAD
+          export CRAFT_I18N_DIR="$PWD/translations"
+          export DIST="$GITHUB_WORKSPACE/pdf-package"
+          bash packaging/web/package.sh
+      - name: Launch PDFCraft without the community card, including direct links
+        run: |
+          PYTHONPATH=tools python3 - <<'PY'
+          import build, json, hashlib, shutil
+          from pathlib import Path
+          app = Path("dist/apps/pdfcraft")
+          if Path("pdf-package").exists():
+              archive, = Path("pdf-package").glob("pdfcraft-web-*.zip")
+              digest = "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest()
+              shutil.rmtree(app)
+              build.install(archive, digest, app)
+              versions = Path("dist/versions.json")
+              data = json.loads(versions.read_text())
+              old = data["pdfcraft"]["version"]
+              data["pdfcraft"] = dict(version="3160c4ae", digest=digest)
+              versions.write_text(json.dumps(data, indent=2))
+              home = Path("dist/index.html")
+              home.write_text(home.read_text().replace('storytold/pdfcraft" target="_blank" rel="noopener">GitHub · '+old, 'storytold/pdfcraft/tree/3160c4ae6bbe4cea94c07e717bf6e4553053b759" target="_blank" rel="noopener">GitHub · 3160c4ae'))
+          page = app / "index.html"
+          html = page.read_text()
+          assert "?embedded" in (app / "HOSTING.md").read_text()
+          assert "<head>" in html
+          page.write_text(html.replace("<head>", """<head><script>
+          (() => {
+            const url = new URL(location.href);
+            url.searchParams.set("embedded", "1");
+            history.replaceState(history.state, "", url);
+          })();
+          </script>""", 1))
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

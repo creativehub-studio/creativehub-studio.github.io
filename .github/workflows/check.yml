@@ -16,7 +16,7 @@ jobs:
           const {chromium}=require('playwright-core');
           (async()=>{
             const browser=await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl']});
-            const base='https://tobi-ote.github.io/creative-suite/';
+            const base='https://creativehub-studio.github.io/';
             const home=await browser.newPage();
             await home.goto(base);
             const urls=await home.locator('article a.open').evaluateAll(nodes=>nodes.map(a=>a.href));

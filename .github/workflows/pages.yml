@@ -1,4 +1,4 @@
-name: Studio Sechs
+name: Studio Creative
 on:
   push:
     branches: [main]

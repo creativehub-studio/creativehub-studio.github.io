@@ -1,4 +1,4 @@
-# Studio Sechs
+# Studio Creative
 
 Unabhängige deutschsprachige Startseite für die Webversionen von Storytold. Adobe-Namen dienen dem Vergleich. Ein Klick öffnet den gewählten Editor in einem eigenen Tab.
 
@@ -13,7 +13,7 @@ Unabhängige deutschsprachige Startseite für die Webversionen von Storytold. Ad
 
 ## Veröffentlichung
 
-Im Repository unter Settings → Pages → Source die Option GitHub Actions wählen. Der Workflow läuft bei Änderungen auf main, montags und manuell über Actions → Studio Sechs → Run workflow.
+Im Repository unter Settings → Pages → Source die Option GitHub Actions wählen. Der Workflow läuft bei Änderungen auf main, montags und manuell über Actions → Studio Creative → Run workflow.
 
 Jeder Ordner enthält die App-Daten und das Titelbild. Beim Build lädt tools/build.py die aktuellen stabilen Web-ZIPs der sechs verlinkten Projekte, prüft SHA-256 und übernimmt die Originaldateien inklusive enthaltener Lizenzhinweise nach dist/apps/. Die Versionsliste steht unter versions.json. Bei einem Fehler wird der neue Stand nicht veröffentlicht. Der letzte erfolgreiche Stand bleibt aktiv.
 
